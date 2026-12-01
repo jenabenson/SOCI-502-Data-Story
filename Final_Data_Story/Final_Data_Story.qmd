@@ -29,7 +29,13 @@ Notable exclusions are unhoused individuals and undocumented immigrants.
 This data was acquired by downloading a CSV form of Table 98-10-0458-01 
 [@MainModeofCommuting] from Statistics Canada.
 
-Note: I chose to select totals for "visible minority" and "age" 
+Note: I chose to select totals for "visible minority" and "age" and select 
+modes of transit (Car, truck, or van; Driver with 1 or more workers; Passengers
+with 2 or more workers; Sustainable transportation; Public transportation; 
+Active transportation; Other method), gender (Men+ & Women+), and Geography 
+(Alberta, British Columbia, Manitoba, New Brunswick, Newfoundland and Labrador, 
+Northwest Territories, Nova Scotia, Nunavut, Ontario, Prince Edward Island, 
+Quebec, Saskatchewan, and Yukon).
 
 ## Step 2 - Clean Data:
 
@@ -37,8 +43,7 @@ I utilized [@tidyverse], [@dplyr], [@knitr], [@tinytable], [@readr], and
 [@ggrepel] to clean the dataset. 
 
 ```{r}
-
-source(here())
+install.packages("source")
 ```
 
 # 
