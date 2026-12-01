@@ -1,0 +1,44 @@
+---
+title: "Final Data Story"
+author: Jena Benson
+date: December 1, 2026
+format: html
+---
+
+# INTRODUCTION:
+
+This project explores the dynamics between transit use, geography, and gender 
+within Canada using Table 98-10-0458-01 [@MainModeofCommuting] from the 2021 
+Canadian Census. This dataset includes information on Canadians' choice of 
+commuting mode, duration of commute, time leaving for work, age, and gender, 
+categorized by province/territory.
+
+## Research Question:
+
+Do Canadian men and women choose different commuting modes and if so, does this 
+gender difference vary by province/territory?
+
+# DATA ACQUISITION & CLEANING:
+
+## Step 1 - Acquire Data: 
+
+Table 98-10-0458-01 [@MainModeofCommuting] is a product of Statistics Canada's 
+2021 Census, which is generalizable but importantly does not include everyone. 
+Notable exclusions are unhoused individuals and undocumented immigrants.
+
+This data was acquired by downloading a CSV form of Table 98-10-0458-01 
+[@MainModeofCommuting] from Statistics Canada.
+
+Note: I chose to select totals for "visible minority" and "age" 
+
+## Step 2 - Clean Data:
+
+I utilized [@tidyverse], [@dplyr], [@knitr], [@tinytable], [@readr], and 
+[@ggrepel] to clean the dataset. 
+
+```{r}
+
+source(here())
+```
+
+# 
