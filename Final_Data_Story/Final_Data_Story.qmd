@@ -2,16 +2,29 @@
 title: "Final Data Story"
 author: Jena Benson
 date: December 1, 2026
-format: html
+bibliography: bibliography.bib
+format: pdf
 ---
 
 # INTRODUCTION:
 
-This project explores the dynamics between transit use, geography, and gender 
-within Canada using Table 98-10-0458-01 [@MainModeofCommuting] from the 2021 
+As environmentalist movements gain prominence and cities across Canada grow, 
+transit use rates become an important topic of inquiry. Green movements urge
+individuals to choose sustainable transportation modes such as walking, biking, 
+public transportation, and carpooling rather than relying on individual car and
+truck use. Generally, it is understood that women often display higher concern 
+for the environment than men do [@ChanPongTam2017], which suggests that Canadian 
+women are more likely to utilize transit -- the most widely accessible mode of 
+sustainable transportation -- than men are. 
+
+To explore whether this hypothesis is true, this computational essay examines 
+the relationship between transit use, geography, and gender through the use of 
+Statistics Canada's Table 98-10-0458-01 [@MainModeofCommuting] from the 2021 
 Canadian Census. This dataset includes information on Canadians' choice of 
 commuting mode, duration of commute, time leaving for work, age, and gender, 
-categorized by province/territory.
+categorized by province/territory. In my R code, I utilize a variety of packages 
+such as Tidyverse [@tidyverse], Dplyr [@dplyr], and Tinytable [@tinytable] to 
+clean, prepare, test, and visualize data.
 
 ## Research Question:
 
@@ -20,30 +33,185 @@ gender difference vary by province/territory?
 
 # DATA ACQUISITION & CLEANING:
 
-## Step 1 - Acquire Data: 
+## Step 1a - Acquire Data: 
 
 Table 98-10-0458-01 [@MainModeofCommuting] is a product of Statistics Canada's 
 2021 Census, which is generalizable but importantly does not include everyone. 
-Notable exclusions are unhoused individuals and undocumented immigrants.
+Notable exclusions are unhoused individuals and undocumented immigrants, who 
+are not eligible to complete the census. As transit use is a relatively 
+affordable and accessible mode of transportation in cities, these absences
+limit  understandings about the relationship between intersectional identity 
+(including immigration status, gender, housing status/precarity, race, etc.). 
+This impacted the question that can be addressed by Table 98-10-0458-01 and, 
+therefore, led me to limit the analysis to the relationship between gender, 
+location (i.e., Canadian province/territory), and transit use. 
 
-This data was acquired by downloading a CSV form of Table 98-10-0458-01 
-[@MainModeofCommuting] from Statistics Canada.
+The raw data was acquired from Statistics Canada's website, where specific 
+tables from past censuses can be accessed and downloaded. From this site, I 
+downloaded a CSV form of Table 98-10-0458-01 [@MainModeofCommuting]. All 
+variables in the dataset are included by default as mere totals, rather than 
+detailed columns of data. I chose to leave "visible minority" and "age" 
+categories as totals as this computational essay does not explore these 
+variables. I then selected specific modes of transportation (Car, truck, or van; 
+Driver with 1 or more workers; Passengers with 2 or more workers; Sustainable 
+transportation; Public transportation; Active transportation; Other method), 
+genders (Men+ & Women+), and geographic areas (Alberta, British Columbia, 
+Manitoba, New Brunswick, Newfoundland and Labrador, Northwest Territories, Nova 
+Scotia, Nunavut, Ontario, Prince Edward Island, Quebec, Saskatchewan, and 
+Yukon) to be visible in the dataset. 
 
-Note: I chose to select totals for "visible minority" and "age" and select 
-modes of transit (Car, truck, or van; Driver with 1 or more workers; Passengers
-with 2 or more workers; Sustainable transportation; Public transportation; 
-Active transportation; Other method), gender (Men+ & Women+), and Geography 
-(Alberta, British Columbia, Manitoba, New Brunswick, Newfoundland and Labrador, 
-Northwest Territories, Nova Scotia, Nunavut, Ontario, Prince Edward Island, 
-Quebec, Saskatchewan, and Yukon).
-
-## Step 2 - Clean Data:
-
-I utilized [@tidyverse], [@dplyr], [@knitr], [@tinytable], [@readr], and 
-[@ggrepel] to clean the dataset. 
+## Step 1b - Workflow Setup 
 
 ```{r}
-install.packages("source")
+# Workplace Setup
+#| message: false
+
+# install.packages(tidyverse)
+# install.packages("dplyr")
+# install.packages("knitr")
+# install.packages("tinytable")
+# install.packages("readr")
+# install.packages("ggrepel")
+
+library(tidyverse)
+library(dplyr)
+library(knitr)
+library(tinytable)
+library(readr)
+library(ggrepel)
+
+# Read in raw data as a CSV file
+
+#| echo: false
+raw_data <- read.csv("Commute_Data_Database.csv")
 ```
 
-# 
+## Step 2 - Clean Data
+
+Once the raw dataset was acquired, I generated an initial table to visualize 
+how the data is presented and categorized. Based on this initial visualization, 
+my first two data cleaning steps became clear: (1) identify which columns are 
+relevant and will be kept in the cleaned dataset and (2) rename columns that
+will be kept. These relevant columns of data are as follows: "GEO", "Gender 
+(3)", "Main mode of commuting (11A)", and "VALUE". I renamed them to be more 
+representative of their content (i.e., "Province" rather than "GEO") and remove
+bracketed numbers.
+
+```{r}
+# Renaming columns that will not be filtered out to remove periods and numbers 
+# (Geography, Gender, Mode, Immigrant_Status, and Count)
+
+commute_relabeled_cols <- raw_data |>
+  rename(
+    Geography = GEO, 
+    Gender = Gender..3., 
+    Mode = Main.mode.of.commuting..11A., 
+    Immigrant_Status = Immigrant.status.and.period.of.immigration..11., 
+    Count = VALUE
+  )
+```
+
+Since the raw dataset splits car passengers into two categories ("Driver with 1 
+or more workers" and "Passenger with 2 or more workers") under the umbrella 
+of "Car, truck or van", I then filtered the "Mode" column to include the 
+following modes of transportation: "Car, truck or van", "Public transit", 
+"Active transportation", and "Other method". This choice ensures that no cases 
+are double-counted, which would render the findings of this computational essay
+inaccurate, invalid, and unreliable. 
+
+```{r}
+# Setting which modes of transportation will be kept in this dataset 
+# Filtering out "Driver with 1 or more workers", "Passenger with 2 or more
+# workers", and "Sustainable transportation" as these include overlap with 
+# "Car, truck, or van", "Public transit", "Active transportation", and "Other"
+# (the transportation modes that I am keeping in the cleaned dataset)
+
+modes_keep <- c("Car, truck or van", "Public transit", "Active transportation", 
+                "Other method")
+```
+
+Upon viewing the raw dataset, it is apparent that "Immigrant status and period
+of immigration" also include duplicates as the column includes "Total - 
+Immigrant status and period of immigration", "Non-immigrants", "Immigrants", 
+"Before 1980", "1980 to 1990", "1991 to 2000", "2001 to 2010", "2011 to 2021", 
+"2011 to 2015", "2016 to 2021", and "Non-permanent residents". As this 
+computational essay does not take up discussion of immigrant status, I filtered 
+out all sub-categories to only keep "Total - Immigrant status and period of 
+immigration". 
+
+Once this was complete, I selected the four variables I would like to keep 
+in the cleaned dataset ("Geography", "Gender", "Mode", and "Count") and 
+arranged alphabetically by Geography, then Gender, then Mode for easy reference.
+
+```{r}
+# Filtering out unnecessary columns and ensuring that the "Immigrant 
+# Status" column does not include duplicates in overlapping categories by only 
+# looking at "Total - Immigrant status and period of immigration"
+
+commute_clean <- commute_relabeled_cols |> 
+  filter(
+    Immigrant_Status == "Total - Immigrant status and period of immigration", 
+    Mode %in% modes_keep
+  ) |> 
+  select(Geography, Gender, Mode, Count)
+
+# Arranging by Geography, then Gender, then Mode to allow for easy viewing and 
+# comparison of rows
+
+commute_clean <- commute_clean |> 
+  arrange(Geography, Gender, Mode)
+```
+
+The last cleaning step then created "Total" and "Percent" columns, which create
+easily comparable ratios of transit and non-transit use across the different 
+geographic-gender pairings. 
+
+```{r}
+# Adding a "Total" column to allow percentage calculation for each row of the 
+# data frame 
+
+commute_clean <- commute_clean |> 
+  group_by(Geography, Gender) |> 
+  mutate(Total = sum(Count)) |> 
+  ungroup()
+
+# Adding a "Percent" column to match with simulated data visualization and 
+# plan for EDA
+
+commute_clean <- commute_clean |> 
+  mutate(Percent = Count / Total * 100)
+
+# Creating table from commute_clean for easy viewing
+
+commute_clean |> 
+  tt() |> 
+  format_tt(j = c("Count", "Total"), digits = 0, num_fmt = "decimal", 
+            num_mark_big = ",") |>
+  format_tt(j = "Percent", fn = \(x) sprintf("%.1f%%", x)) |>
+  style_tt(j = 1:6, align = "lllrrr")
+```
+
+# EXPLORATORY DATA ANALYSIS: 
+
+## Exploratory Table 
+Add table
+
+## Exploratory Scatter Plots 
+
+Throughout my data analysis, I explored relationships between gender, transit, 
+and province/territory via two different scatter plots (INSERT HERE). Figure 1 
+presents transit use by province/territory along an even percentage point x 
+axis. Figure 2 then presents transit use by province/territory along a 
+logarithmic scale to account for differences in the size of province population. 
+
+## Exploratory Bar Graphs
+
+Additionally, an exploratory bar graph was generated to visualize the direction
+of relationships between transit use and gender
+
+# VISUALIZATION:
+Add visualization (cleaned version of my logarithmic scatterplot showing transit
+use by location, gender, and size of province)
+
+
+
