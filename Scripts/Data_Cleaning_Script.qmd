@@ -13,135 +13,105 @@ format: pdf
 # install.packages("knitr")
 # install.packages("tinytable")
 # install.packages("readr")
+# install.packages("ggrepel")
 
 library(tidyverse)
 library(dplyr)
 library(knitr)
 library(tinytable)
 library(readr)
+library(ggrepel)
 ```
 
 ```{r}
-# Reading in raw data, skipping 8 lines of title and notes, and ignoring
-# footnotes below the 13 rows of data
+# Read in raw data 
 
-raw_data <- read_csv(
-  "Commute_Data.csv",
-  skip = 8,
-  n_max = 13,
-  col_names = FALSE,
-  col_types = cols(.default = col_character())
+#| echo: false
+raw_data <- read.csv("Commute_Data_Database.csv")
+```
+
+```{r}
+# Renaming columns that will not be filtered out to remove periods and numbers 
+# (Geography, Gender, Mode, Immigrant_Status, and Count)
+
+commute_relabeled_cols <- raw_data |>
+  rename(
+    Geography = GEO, 
+    Gender = Gender..3., 
+    Mode = Main.mode.of.commuting..11A., 
+    Immigrant_Status = Immigrant.status.and.period.of.immigration..11., 
+    Count = VALUE
   )
 
-raw_data
-
-
+names(commute_relabeled_cols) # Confirming renaming worked as planned
 ```
-
 ```{r}
-# Slicing out header rows and dropping the first column (row labels)
-
-headers <- raw_data |>
-  slice(1:6) |>
-  select(-1) |>
-  as.matrix()
-```
-
-
-```{r}
-# Creating labels for every column
-
-col_labels <- tibble(
-  col = seq_len(ncol(headers)), 
-  geography = headers[1, ], 
-  age = headers[3, ], 
-  gender = headers[4, ], 
-  duration = headers[6, ]
-) |> 
-  fill(geography, age, gender)
-
-col_labels
-```
-
-```{r}
-# Creating rows for each number (stacking long data) & ensuring that columns
-# align with the numbers from the previous chunk 
-
-long_data <- raw_data |> 
-  slice(8:13) |> 
-  rename(mode = X1) |> 
-  pivot_longer(-mode, names_to = "col", values_to = "value") |>
-  mutate(col = parse_number(col) - 1)
-
-long_data
-
-unique(long_data$mode)
-```
-
-```{r}
-# Joining data with labels 
-
-long_data_w_columns <- long_data |> 
-  left_join(col_labels, by = "col")
-
-long_data_w_columns
-
-unique(long_data_w_columns$mode)
-```
-
-```{r}
-# Cleaning text to remove unnecessary numbers and characters 
-
-cleaned_long_data <- long_data_w_columns |> 
-  mutate(
-    mode = str_remove(mode, "\\s+\\d+$"), 
-    geography = str_remove(geography, "\\s+i\\d+$"), 
-    gender = str_remove(gender, "\\s+\\d+$"), 
-    count = parse_number(value)
-  )
-
-cleaned_long_data
-
-unique(cleaned_long_data$mode)
-```
-
-```{r}
-# Filtering table to keep only "Car, truck or van", Public transit", 
-# "Active transportation", and "Other method" (the two "driver" and 
-# "passenger" modes would overlap with "Car, truck or van" and would therefore
-# double-count people)
+# Setting which modes of transportation will be kept in this dataset 
+# Filtering out "Driver with 1 or more workers", "Passenger with 2 or more
+# workers", and "Sustainable transportation" as these include overlap with 
+# "Car, truck, or van", "Public transit", "Active transportation", and "Other"
+# (the transportation modes that I am keeping in the cleaned dataset)
 
 modes_keep <- c("Car, truck or van", "Public transit", "Active transportation", 
                 "Other method")
 
-final_cleaned_commute <- cleaned_long_data |> 
+# Filtering out unnecessary columns and ensuring that the "Immigrant 
+# Status" column does not include duplicates in overlapping categories by only 
+# looking at "Total - Immigrant status and period of immigration"
+
+commute_clean <- commute_relabeled_cols |> 
   filter(
-    age == "Total - Age", 
-    duration == "Total - Commuting duration", 
-    mode %in% modes_keep
-  ) |>
-  select(geography, gender, mode, count)
-
-final_cleaned_commute
-
-unique(final_cleaned_commute$mode)
+    Immigrant_Status == "Total - Immigrant status and period of immigration", 
+    Mode %in% modes_keep
+  ) |> 
+  select(Geography, Gender, Mode, Count)
 ```
 
 ```{r}
-# stopifnot(nrow(final_cleaned_commute) == 13 * 2 * 4, !anyNA(commute$count))
+# Arranging by Geography, then Gender, then Mode to allow for easy viewing and 
+# comparison of rows
 
-# Commented out because this is not true and therefore would not let me 
-# render the PDF to submit for my Week 8 Practice. 
+commute_clean <- commute_clean |> 
+  arrange(Geography, Gender, Mode)
+
+commute_clean
 ```
 
 ```{r}
-# I am realizing that this table does not have "Other method" included in 
-# the table, despite me selecting it to download with the CSV on Stats Canada. 
-# This is next up on my to-do list to fix.
+# Adding a "Total" column to allow percentage calculation for each row of the 
+# data frame 
 
-count(cleaned_long_data, mode)
+commute_clean <- commute_clean |> 
+  group_by(Geography, Gender) |> 
+  mutate(Total = sum(Count)) |> 
+  ungroup()
+
+commute_clean
 ```
 
 ```{r}
-read.csv("Commute_Data_Database.csv")
+# Adding a "Percent" column to match with simulated data visualization and 
+# plan for EDA
+
+commute_clean <- commute_clean |> 
+  mutate(Percent = Count / Total * 100)
+
+commute_clean
+```
+
+```{r}
+# Creating table from commute_clean for easy viewing
+
+commute_clean |> 
+  tt() |> 
+  format_tt(j = c("Count", "Total"), digits = 0, num_fmt = "decimal", 
+            num_mark_big = ",") |>
+  format_tt(j = "Percent", fn = \(x) sprintf("%.1f%%", x)) |>
+  style_tt(j = 1:6, align = "lllrrr")
+```
+
+```{r}
+# Writing new cleaned data CSV file
+
+write_csv(commute_clean, "Cleaned_Commute.csv")
 ```
