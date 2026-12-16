@@ -31,7 +31,7 @@ clean, prepare, test, and visualize data.
 Do Canadian men and women choose different commuting modes and if so, does this 
 gender difference vary by province/territory?
 
-# DATA ACQUISITION & CLEANING:
+# DATA ACQUISITION, CLEANING, AND TESTING:
 
 ## Step 1a - Acquire Data: 
 
@@ -86,7 +86,7 @@ library(ggrepel)
 raw_data <- read.csv("Commute_Data_Database.csv")
 ```
 
-## Step 2 - Clean Data
+## Step 2 - Clean & Test Data
 
 Once the raw dataset was acquired, I generated an initial table to visualize 
 how the data is presented and categorized. Based on this initial visualization, 
@@ -162,6 +162,22 @@ commute_clean <- commute_clean |>
   arrange(Geography, Gender, Mode)
 ```
 
+To ensure that the cleaning is accurate thus far, I utilized the following 
+tests to (A) verify that the filtered data frame includes the correct number of 
+rows and (B) confirm that the "Count" column is integer class. 
+
+```{r}
+# TEST A
+# Test to ensure that filtered output has the number of rows (Should be 13 
+# provinces x 2 genders x 4 modes of transportation)
+stopifnot(nrow(commute_clean) == 104) 
+
+# TEST B
+# Testing if Count column is the correct class (should be an integer)
+
+stopifnot(is.integer(commute_clean$Count))
+```
+
 The last cleaning step then created "Total" and "Percent" columns, which create
 easily comparable ratios of transit and non-transit use across the different 
 geographic-gender pairings. 
@@ -191,7 +207,77 @@ commute_clean |>
   style_tt(j = 1:6, align = "lllrrr")
 ```
 
+To test if the "Total" and "Percent" columns were generated as the correct
+class of data ("Total" as integer & "Percent" as double), the following test 
+was performed. 
+
+```{r}
+# TEST C
+# Testing if Total and Percent columns are the correct class (Total should be 
+# an integer column and Percent should be a double format)
+
+stopifnot(is.integer(commute_clean$Total))
+stopifnot(is.double(commute_clean$Percent))
+```
+
+To finalize the data acquisition, cleaning, and testing stage, two final tests 
+were conducted. These tests were conducted with the goal of verifying (D) that 
+all values are positive, (E) there are no missing values, (F) there are no 
+blank strings, (G) all CSV columns align with the expected n and content. 
+
+```{r}
+# TEST D
+# Test to ensure "Count" does not include negative values
+stopifnot(
+  "Count has negative values"       = all(commute_clean$Count >= 0)
+)
+
+#TEST E
+# Test to ensure there are no missing values in dataset
+stopifnot("Data contains missing values" = !anyNA(commute_clean))
+
+#TEST F
+# Test to ensure there is no blank text strings in dataset
+stopifnot(
+  "Blank text found" = all(
+    commute_clean |> 
+      select(where(is.character)) |> 
+      map_lgl(\(x) all(str_trim(x) !=""))
+  )
+)
+
+# TEST G
+# A final test to ensure that all columns (Mode, Gender, and Geography) align 
+# with expected n and include the expected content 
+
+mode_counts   <- count(commute_clean, Mode)
+gender_counts <- count(commute_clean, Gender)
+geography_counts <- count(commute_clean, Geography)
+
+stopifnot(
+  nrow(mode_counts) == 4,     # Expected exactly 4 modes
+  all(mode_counts$n == 26),   # Each mode should have 26 rows (13 prov x 2 
+                              # genders)
+  setequal(
+    mode_counts$Mode,         # All modes should be the expected 4 (listed in 
+                              # code)
+    c("Car, truck or van", "Public transit", "Active transportation", 
+      "Other method")),
+  nrow(gender_counts) == 2,   # Expected exactly 2 genders
+  all(gender_counts$n == 52), # Each gender should have 52 rows (13 prov x 4 
+                              # modes)" 
+  setequal(gender_counts$Gender, c("Men+", "Women+")), # Gender should be listed
+                                                       # as either "Men+" or 
+                                                       # "Women+"
+  n_distinct(commute_clean$Geography) == 13 # Expected exactly 13 provinces and 
+                                            # territories
+)
+```
+
 # EXPLORATORY DATA ANALYSIS: 
+
+In the exploratory stage of analysis, three initial visualizations were 
+completed as well as a
 
 ## Exploratory Table 
 Add table
