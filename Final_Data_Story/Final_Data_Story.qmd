@@ -3,7 +3,10 @@ title: "Final Data Story"
 author: Jena Benson
 date: December 1, 2026
 bibliography: bibliography.bib
-format: pdf
+format: 
+  pdf:
+    fig-pos: "H"
+    fig-width: 6.5
 ---
 
 # INTRODUCTION:
@@ -23,13 +26,25 @@ Statistics Canada's Table 98-10-0458-01 [@MainModeofCommuting] from the 2021
 Canadian Census. This dataset includes information on Canadians' choice of 
 commuting mode, duration of commute, time leaving for work, age, and gender, 
 categorized by province/territory. In my R code, I utilize a variety of packages 
-such as Tidyverse [@tidyverse], Dplyr [@dplyr], and Tinytable [@tinytable] to 
-clean, prepare, test, and visualize data.
+including Tidyverse [@tidyverse], Dplyr [@dplyr], Tinytable [@tinytable],
+Knitr [@knitr], and Readr [@readr] to clean, prepare, test, and visualize data.
 
 ## Research Question:
 
 Do Canadian men and women choose different commuting modes and if so, does this 
 gender difference vary by province/territory?
+
+I hypothesize that women across each province will have higher transit rates 
+than men (following [@ChanPongTam2017]), and that transit rates will be greater 
+in larger provinces with sophisticated transit networks (such as British 
+Columbia, Ontario, and Quebec). This hypothesis will be proven if "Women+" 
+transit rates across the 13 provinces/territories are greater than those of 
+"Men+", and if transit rates are, overall, higher for large provinces. 
+
+For substantive significance to be achieved, the following must be true: 
+(1) province/territory has a gender gap of 2+ percentage points, and 
+(2) province/territory has a ratio of male to female transit users of 1.25 or 
+higher.
 
 # DATA ACQUISITION, CLEANING, AND TESTING:
 
@@ -63,22 +78,20 @@ Yukon) to be visible in the dataset.
 ## Step 1b - Workflow Setup 
 
 ```{r}
-# Workplace Setup
 #| message: false
+#| warning: false
 
 # install.packages(tidyverse)
 # install.packages("dplyr")
 # install.packages("knitr")
 # install.packages("tinytable")
 # install.packages("readr")
-# install.packages("ggrepel")
 
 library(tidyverse)
 library(dplyr)
 library(knitr)
 library(tinytable)
 library(readr)
-library(ggrepel)
 
 # Read in raw data as a CSV file
 
@@ -197,14 +210,7 @@ commute_clean <- commute_clean |>
 commute_clean <- commute_clean |> 
   mutate(Percent = Count / Total * 100)
 
-# Creating table from commute_clean for easy viewing
-
-commute_clean |> 
-  tt() |> 
-  format_tt(j = c("Count", "Total"), digits = 0, num_fmt = "decimal", 
-            num_mark_big = ",") |>
-  format_tt(j = "Percent", fn = \(x) sprintf("%.1f%%", x)) |>
-  style_tt(j = 1:6, align = "lllrrr")
+commute_clean
 ```
 
 To test if the "Total" and "Percent" columns were generated as the correct
@@ -274,30 +280,181 @@ stopifnot(
 )
 ```
 
-# EXPLORATORY DATA ANALYSIS: 
+# PROVINCE/TERRITORY & TRANSIT USE
 
-In the exploratory stage of analysis, three initial visualizations were 
-completed as well as a
+To begin, it is helpful to have a baseline understanding of transit use, 
+generally, across Canadian provinces and territories. From @fig-transit-totals, 
+we can see that, as hypothesized, British Columbia, Quebec, and Ontario have 
+the highest transit rates with 9.3%, 9.0%, and 8.6%, respectively. It is also 
+evident that these three provinces are the only ones whose transit rates are 
+above the national average. 
 
-## Exploratory Table 
-Add table
+```{r}
+#| tbl-pos: "H"
+#| label: fig-transit-totals
 
-## Exploratory Scatter Plots 
+# Transit share by province, men vs. women
+transit_data <- commute_clean |> 
+  filter(Mode == "Public transit")
 
-Throughout my data analysis, I explored relationships between gender, transit, 
-and province/territory via two different scatter plots (INSERT HERE). Figure 1 
-presents transit use by province/territory along an even percentage point x 
-axis. Figure 2 then presents transit use by province/territory along a 
-logarithmic scale to account for differences in the size of province population. 
+national_rate <- sum(transit_data$Count) / sum(transit_data$Total) * 100
 
-## Exploratory Bar Graphs
+transit_totals <- transit_data |>
+  group_by(Geography) |>
+  summarise(
+    transit_users = sum(Count),
+    all_commuters = sum(Total),
+    transit_pct   = transit_users / all_commuters * 100,
+    .groups = "drop"
+  )
 
-Additionally, an exploratory bar graph was generated to visualize the direction
-of relationships between transit use and gender
+ggplot(transit_totals,
+       aes(x = transit_pct, y = fct_reorder(Geography, transit_pct))) +
+  geom_col(fill = "#e76254") +
+    geom_vline(xintercept = national_rate, linetype = "dashed",
+             colour = "grey30") +
+  annotate("text", x = national_rate, y = 0.4,
+           label = sprintf("National rate: %.2f%%", national_rate),
+           hjust = -0.05, vjust = -1.5, size = 3.5, colour = "grey30") +
+  geom_text(aes(label = sprintf("%.1f%%", transit_pct)),
+            hjust = -0.1, size = 3.5) +
+  scale_x_continuous(
+    labels = scales::label_percent(scale = 1),
+    expand = expansion(mult = c(0, 0.12))   # leaves room for the labels
+  ) +
+  labs(
+    title = "Share of Commuters Using Public Transit \nby Province/Territory",
+    x = "Commuters using public transit (Men+ and Women+ combined)",
+    y = "Canadian Provinces & Territories"
+  ) +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"))
+```
 
-# VISUALIZATION:
-Add visualization (cleaned version of my logarithmic scatterplot showing transit
-use by location, gender, and size of province)
+# GENDER AND COMMUTING MODE
+
+Now that the general transit use rates across Canada are understood, I now 
+explore the relationship between gender and commuting mode across
+the 13 Canadian provinces and territories. From @tbl-gender-pp-gap,  
+@fig-transit-distr, and @fig-transit-gender-gap, it is clear that Ontario, BC, 
+and Quebec also have the largest transit use gaps between "Men+" and "Women+" 
+categories at 4.6, 4.3, and 3.9 percentage points. 
+
+From these visualizations, it is clear that differences between men's and 
+women's transit use differ by a small percentage, though when considering a 
+sample size of over 1 million respondents, the impact is substantively 
+significant. 
+
+Based on my substantive significance thresholds previously stated, 
+@tbl-gender-pp-gap, @fig-transit-distr, and @fig-transit-gender-gap demonstrate 
+that there is a substantively significant gendered relationship between gender 
+and transit use in Ontario, British Columbia, Quebec, and Manitoba. 
+
+It is notable as well that there are negative relationships between gender and 
+transit use in the Northwest Territories, Nunavut, and Newfoundland and 
+Labrador, although they do not meet either of the thresholds for substantive 
+significance.
+
+```{r}
+#| tbl-pos: "H"
+#| label: tbl-gender-pp-gap
+
+# Transit share by province, men vs. women
+transit_data <- commute_clean |> 
+  filter(Mode == "Public transit")
+
+# Creating a table that illustrates the exact gap between Men+ and Women+ 
+# transit use (gap measured in percentage points and calculated as ratio)
+
+gap <- transit_data |>
+  select(Geography, Gender, Percent) |>
+  pivot_wider(names_from = Gender, values_from = Percent) |>
+  mutate(
+    gap_pp = `Women+` - `Men+`,        # difference in percentage points
+    ratio  = `Women+` / `Men+`         # how many times higher women's share is
+  ) |>
+  arrange(desc(gap_pp)) 
+
+gap |>
+  tt() |>
+  format_tt(j = 4, digits = 1, num_fmt = "decimal") |>
+  setNames(c("Province", "Men+", "Women+", "Gap (pp)", "Ratio"))
+```
+```{r}
+#| fig-pos: "H"
+#| label: fig-transit-distr
+
+# Plotting transit use percentage points by Geography & Gender to visualize
+# potential gendered and/or geographic differences in transit use across 
+# Canada.
+
+ggplot(transit_data, aes(x = Percent, y = fct_reorder(Geography, Percent), 
+                        colour = Gender)) +
+  geom_point(size = 2) +
+  scale_color_manual(
+    values = c("Women+" = "#9f5689", "Men+" = "#0cb4bb")) +
+  labs(
+    title = "What Does the Distribution of Transit Users Look Like Across 
+    Canadian Provinces and Territories?", 
+    x = "Commuters using public transit (%)", 
+    y = "Canadian Provinces & Territories") + 
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold")) 
+```
+
+```{r}
+#| fig-pos: "H"
+#| label: fig-transit-gender-gap
+
+# Visualizing gender difference in transit use (Women+ minus Men+) by province 
+# to express which provinces/territories have the largest & smallest gender 
+# differences in transit use (as well as if there are provinces/territories 
+# with inverted gender differences)
+
+gap <- gap |>
+  mutate(direction = if_else(gap_pp > 0, "Women+ higher", "Men+ higher"))
+
+ggplot(gap, aes(x = gap_pp, y = fct_reorder(Geography, gap_pp), 
+                fill = direction)) +
+  geom_col() +
+  scale_fill_manual(
+    values = c("Women+ higher" = "#9f5689", "Men+ higher" = "#0cb4bb")
+  ) +
+  labs(
+    title = "Do Women Use Transit More Than Men in 
+    Canadian Provinces and Territories?", 
+    x = "Gap in percentage points (Women+ minus Men+)",
+    y = "Canadian Provinces & Territories",
+    fill = NULL
+  ) +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold")) 
+```
+# CONCLUSIONS: 
+
+This computational essay examined the relationship between transit use and 
+gender across Canada's 13 provinces and territories. From this analysis, I 
+verified that transit use is highest in Canada's largest provinces (British 
+Columbia, Quebec, and Ontario), which corresponds with the assumption that 
+these provinces have the most comprehensive transit networks. 
+
+From this examination, it is also conclusive that there is a relationship 
+between gender and transit use, though the substantive significance varies 
+by province/territory. Ontario, British Columbia, Quebec, and Manitoba's 
+relationship between gender and transit use is substantively significant as 
+each of them have a gender gap of 2+ percentage points and a male/female 
+transit use ratio of 1.25 or greater. The remaining 9 provinces and territories
+do not reach the substantive significance benchmarks, though this does not mean 
+that their effects are equal to 0. 
+
+It is important to note that since there are notable exclusions (such as 
+unhoused individuals and undocumented immigrants), this computational essay 
+cannot represent the experiences of everyone in Canada. Further analysis could
+move beyond census data to explore transit experiences/use with regards to
+unhoused individuals and undocumented immigrants and move beyond descriptive 
+statistics to examine statistical significance and strength of relationships.
+
+# REFERENCES:
 
 
 
