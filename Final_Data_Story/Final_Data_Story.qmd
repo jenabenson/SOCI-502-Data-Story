@@ -1,5 +1,5 @@
 ---
-title: "Final Data Story"
+title: ""
 author: Jena Benson
 date: December 1, 2026
 bibliography: bibliography.bib
@@ -27,12 +27,12 @@ Canadian Census. This dataset includes information on Canadians' choice of
 commuting mode, duration of commute, time leaving for work, age, and gender, 
 categorized by province/territory. In my R code, I utilize a variety of packages 
 including Tidyverse [@tidyverse], Dplyr [@dplyr], Tinytable [@tinytable],
-Knitr [@knitr], and Readr [@readr] to clean, prepare, test, and visualize data.
+Knitr [@R-knitr], and Readr [@R-readr] to clean, prepare, test, and visualize data.
 
 ## Research Question:
 
-Do Canadian men and women choose different commuting modes and if so, does this 
-gender difference vary by province/territory?
+***Do Canadian men and women choose different commuting modes and if so, does this 
+gender difference vary by province/territory?***
 
 I hypothesize that women across each province will have higher transit rates 
 than men (following [@ChanPongTam2017]), and that transit rates will be greater 
@@ -105,10 +105,7 @@ Once the raw dataset was acquired, I generated an initial table to visualize
 how the data is presented and categorized. Based on this initial visualization, 
 my first two data cleaning steps became clear: (1) identify which columns are 
 relevant and will be kept in the cleaned dataset and (2) rename columns that
-will be kept. These relevant columns of data are as follows: "GEO", "Gender 
-(3)", "Main mode of commuting (11A)", and "VALUE". I renamed them to be more 
-representative of their content (i.e., "Province" rather than "GEO") and remove
-bracketed numbers.
+will be kept. 
 
 ```{r}
 # Renaming columns that will not be filtered out to remove periods and numbers 
@@ -126,11 +123,9 @@ commute_relabeled_cols <- raw_data |>
 
 Since the raw dataset splits car passengers into two categories ("Driver with 1 
 or more workers" and "Passenger with 2 or more workers") under the umbrella 
-of "Car, truck or van", I then filtered the "Mode" column to include the 
-following modes of transportation: "Car, truck or van", "Public transit", 
-"Active transportation", and "Other method". This choice ensures that no cases 
-are double-counted, which would render the findings of this computational essay
-inaccurate, invalid, and unreliable. 
+of "Car, truck or van", I then filtered the "Mode" column to include a four main 
+modes. This choice ensures that no cases are double-counted, which would render 
+the findings of this computational essay inaccurate, invalid, and unreliable. 
 
 ```{r}
 # Setting which modes of transportation will be kept in this dataset 
@@ -183,6 +178,7 @@ rows and (B) confirm that the "Count" column is integer class.
 # TEST A
 # Test to ensure that filtered output has the number of rows (Should be 13 
 # provinces x 2 genders x 4 modes of transportation)
+
 stopifnot(nrow(commute_clean) == 104) 
 
 # TEST B
@@ -234,16 +230,19 @@ blank strings, (G) all CSV columns align with the expected n and content.
 ```{r}
 # TEST D
 # Test to ensure "Count" does not include negative values
+
 stopifnot(
   "Count has negative values"       = all(commute_clean$Count >= 0)
 )
 
 #TEST E
 # Test to ensure there are no missing values in dataset
+
 stopifnot("Data contains missing values" = !anyNA(commute_clean))
 
 #TEST F
 # Test to ensure there is no blank text strings in dataset
+
 stopifnot(
   "Blank text found" = all(
     commute_clean |> 
@@ -280,10 +279,17 @@ stopifnot(
 )
 ```
 
+Since each test was passed successfully, the data is parsed down only to the 
+variables I will be working with in this analysis, column names are clear and 
+well-formatted, and the data is arranged in a legible, easy-to-reference way, 
+I consider it clean and ready to be utilized for analysis.
+
 # PROVINCE/TERRITORY & TRANSIT USE
 
 To begin, it is helpful to have a baseline understanding of transit use, 
-generally, across Canadian provinces and territories. From @fig-transit-totals, 
+generally, across Canadian provinces and territories. These transit rates 
+compare transit use in each province to provincial commuter totals and are 
+compared to the national transit use average. From @fig-transit-totals, 
 we can see that, as hypothesized, British Columbia, Quebec, and Ontario have 
 the highest transit rates with 9.3%, 9.0%, and 8.6%, respectively. It is also 
 evident that these three provinces are the only ones whose transit rates are 
@@ -292,12 +298,19 @@ above the national average.
 ```{r}
 #| tbl-pos: "H"
 #| label: fig-transit-totals
+#| fig-cap: "Preliminary visualization to understand transit use across Canada"
 
 # Transit share by province, men vs. women
+
 transit_data <- commute_clean |> 
   filter(Mode == "Public transit")
 
+# Calculating national transit use rate
+
 national_rate <- sum(transit_data$Count) / sum(transit_data$Total) * 100
+
+#Creating total transit use rates (aggregating Men+ & Women+ rates) for each 
+# province/territory
 
 transit_totals <- transit_data |>
   group_by(Geography) |>
@@ -308,14 +321,18 @@ transit_totals <- transit_data |>
     .groups = "drop"
   )
 
+#Generating bar graph to illustrate transit use totals for each 
+# province/territory
+
 ggplot(transit_totals,
        aes(x = transit_pct, y = fct_reorder(Geography, transit_pct))) +
   geom_col(fill = "#e76254") +
     geom_vline(xintercept = national_rate, linetype = "dashed",
-             colour = "grey30") +
+             colour = "grey30") + # Adding national transit rate to graph 
   annotate("text", x = national_rate, y = 0.4,
            label = sprintf("National rate: %.2f%%", national_rate),
-           hjust = -0.05, vjust = -1.5, size = 3.5, colour = "grey30") +
+           hjust = -0.05, vjust = -1.5, size = 3.5, colour = "grey30"
+           ) +     # Adding "National rate" label to graph
   geom_text(aes(label = sprintf("%.1f%%", transit_pct)),
             hjust = -0.1, size = 3.5) +
   scale_x_continuous(
@@ -331,14 +348,12 @@ ggplot(transit_totals,
   theme(plot.title = element_text(hjust = 0.5, face = "bold"))
 ```
 
-# GENDER AND COMMUTING MODE
+# GENDER AND TRANSIT USE BY PROVINCE/TERRITORY
 
 Now that the general transit use rates across Canada are understood, I now 
 explore the relationship between gender and commuting mode across
-the 13 Canadian provinces and territories. From @tbl-gender-pp-gap,  
-@fig-transit-distr, and @fig-transit-gender-gap, it is clear that Ontario, BC, 
-and Quebec also have the largest transit use gaps between "Men+" and "Women+" 
-categories at 4.6, 4.3, and 3.9 percentage points. 
+the 13 Canadian provinces and territories. From @tbl-gender-pp-gap and @fig-transit-gender-gap, it is clear that Ontario, BC, and Quebec also have the largest transit use gaps between "Men+"
+and "Women+" categories at 4.6, 4.3, and 3.9 percentage points. 
 
 From these visualizations, it is clear that differences between men's and 
 women's transit use differ by a small percentage, though when considering a 
@@ -346,7 +361,7 @@ sample size of over 1 million respondents, the impact is substantively
 significant. 
 
 Based on my substantive significance thresholds previously stated, 
-@tbl-gender-pp-gap, @fig-transit-distr, and @fig-transit-gender-gap demonstrate 
+@tbl-gender-pp-gap and @fig-transit-gender-gap demonstrate 
 that there is a substantively significant gendered relationship between gender 
 and transit use in Ontario, British Columbia, Quebec, and Manitoba. 
 
@@ -360,6 +375,7 @@ significance.
 #| label: tbl-gender-pp-gap
 
 # Transit share by province, men vs. women
+
 transit_data <- commute_clean |> 
   filter(Mode == "Public transit")
 
@@ -380,31 +396,11 @@ gap |>
   format_tt(j = 4, digits = 1, num_fmt = "decimal") |>
   setNames(c("Province", "Men+", "Women+", "Gap (pp)", "Ratio"))
 ```
-```{r}
-#| fig-pos: "H"
-#| label: fig-transit-distr
-
-# Plotting transit use percentage points by Geography & Gender to visualize
-# potential gendered and/or geographic differences in transit use across 
-# Canada.
-
-ggplot(transit_data, aes(x = Percent, y = fct_reorder(Geography, Percent), 
-                        colour = Gender)) +
-  geom_point(size = 2) +
-  scale_color_manual(
-    values = c("Women+" = "#9f5689", "Men+" = "#0cb4bb")) +
-  labs(
-    title = "What Does the Distribution of Transit Users Look Like Across 
-    Canadian Provinces and Territories?", 
-    x = "Commuters using public transit (%)", 
-    y = "Canadian Provinces & Territories") + 
-  theme_minimal() +
-  theme(plot.title = element_text(hjust = 0.5, face = "bold")) 
-```
 
 ```{r}
 #| fig-pos: "H"
 #| label: fig-transit-gender-gap
+#| fig-cap: "Core data visualization"
 
 # Visualizing gender difference in transit use (Women+ minus Men+) by province 
 # to express which provinces/territories have the largest & smallest gender 
