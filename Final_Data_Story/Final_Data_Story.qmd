@@ -1,7 +1,7 @@
 ---
-title: ""
+title: "Mind the Gap: Gender Differences in Transit Use Across Canadian Provinces and Territories"
 author: Jena Benson
-date: December 1, 2026
+date: December 17, 2026
 bibliography: bibliography.bib
 format: 
   pdf:
@@ -17,7 +17,7 @@ individuals to choose sustainable transportation modes such as walking, biking,
 public transportation, and carpooling rather than relying on individual car and
 truck use. Generally, it is understood that women often display higher concern 
 for the environment than men do [@ChanPongTam2017], which suggests that Canadian 
-women are more likely to utilize transit -- the most widely accessible mode of 
+women are more likely to utilize transit -- one of the most widely accessible modes of 
 sustainable transportation -- than men are. 
 
 To explore whether this hypothesis is true, this computational essay examines 
@@ -42,38 +42,39 @@ transit rates across the 13 provinces/territories are greater than those of
 "Men+", and if transit rates are, overall, higher for large provinces. 
 
 For substantive significance to be achieved, the following must be true: 
-(1) province/territory has a gender gap of 2+ percentage points, and 
-(2) province/territory has a ratio of male to female transit users of 1.25 or 
-higher.
+(1) the gap between Women+ and Men+ transit shares is at least 2 percentage points, and,
+(2) Women+ transit share is at least 1.25 times the Men+ transit share. These two 
+measures are roughly synonymous (2 percentage points is roughly a 1.25-fold difference at the 
+national transit-use rate) and requiring both safeguards against bias due to province/territory 
+size. 
 
 # DATA ACQUISITION, CLEANING, AND TESTING:
 
 ## Step 1a - Acquire Data: 
 
 Table 98-10-0458-01 [@MainModeofCommuting] is a product of Statistics Canada's 
-2021 Census, which is generalizable but importantly does not include everyone. 
+2021 Census, which is generalizable but, importantly, does not include everyone. 
 Notable exclusions are unhoused individuals and undocumented immigrants, who 
-are not eligible to complete the census. As transit use is a relatively 
-affordable and accessible mode of transportation in cities, these absences
-limit  understandings about the relationship between intersectional identity 
-(including immigration status, gender, housing status/precarity, race, etc.). 
-This impacted the question that can be addressed by Table 98-10-0458-01 and, 
-therefore, led me to limit the analysis to the relationship between gender, 
-location (i.e., Canadian province/territory), and transit use. 
+are not eligible to complete the census. These absences limit understandings 
+about relationships between intersectional identities (including immigration 
+status, gender, housing status/precarity, race, etc.) and transit use. These limitations
+impacted the question that can be addressed by Table 98-10-0458-01 and, 
+therefore, led me to limit this essay's scope to the relationship between gender, 
+province/territory, and transit use. 
 
 The raw data was acquired from Statistics Canada's website, where specific 
 tables from past censuses can be accessed and downloaded. From this site, I 
-downloaded a CSV form of Table 98-10-0458-01 [@MainModeofCommuting]. All 
-variables in the dataset are included by default as mere totals, rather than 
-detailed columns of data. I chose to leave "visible minority" and "age" 
-categories as totals as this computational essay does not explore these 
-variables. I then selected specific modes of transportation (Car, truck, or van; 
-Driver with 1 or more workers; Passengers with 2 or more workers; Sustainable 
-transportation; Public transportation; Active transportation; Other method), 
-genders (Men+ & Women+), and geographic areas (Alberta, British Columbia, 
-Manitoba, New Brunswick, Newfoundland and Labrador, Northwest Territories, Nova 
-Scotia, Nunavut, Ontario, Prince Edward Island, Quebec, Saskatchewan, and 
-Yukon) to be visible in the dataset. 
+downloaded a CSV form of Table 98-10-0458-01 [@MainModeofCommuting]. When 
+customizing the table, I kept "age" and "visible minority" at their totals, 
+since this essay does not explore these variables, and I selected all 13 provinces 
+and territories and both gender categories ("Men+" and "Women+"). The downloaded 
+file also included overlapping categories for commuting mode and immigrant status, 
+which I address in the cleaning steps below.
+
+Important to note about this dataset is that the two gender categories include
+cisgender and transgender men (in "Men+") and women (in "Women+"), as well as 
+non-binary individuals in each [@StatCanGender2021]. It is unclear how non-binary 
+census respondents were categorized into the two gender labels.
 
 ## Step 1b - Workflow Setup 
 
@@ -123,9 +124,9 @@ commute_relabeled_cols <- raw_data |>
 
 Since the raw dataset splits car passengers into two categories ("Driver with 1 
 or more workers" and "Passenger with 2 or more workers") under the umbrella 
-of "Car, truck or van", I then filtered the "Mode" column to include a four main 
+of "Car, truck or van", I then filtered the "Mode" column to include four main 
 modes. This choice ensures that no cases are double-counted, which would render 
-the findings of this computational essay inaccurate, invalid, and unreliable. 
+the findings of this essay inaccurate, invalid, and unreliable. 
 
 ```{r}
 # Setting which modes of transportation will be kept in this dataset 
@@ -139,17 +140,13 @@ modes_keep <- c("Car, truck or van", "Public transit", "Active transportation",
 ```
 
 Upon viewing the raw dataset, it is apparent that "Immigrant status and period
-of immigration" also include duplicates as the column includes "Total - 
-Immigrant status and period of immigration", "Non-immigrants", "Immigrants", 
-"Before 1980", "1980 to 1990", "1991 to 2000", "2001 to 2010", "2011 to 2021", 
-"2011 to 2015", "2016 to 2021", and "Non-permanent residents". As this 
-computational essay does not take up discussion of immigrant status, I filtered 
-out all sub-categories to only keep "Total - Immigrant status and period of 
-immigration". 
+of immigration" also include duplicates as the column includes several layers of nested categories -- leading one respondent to be counted in up to four different categories & sub-categories (e.g., "Total", "Immigrants", "2011 to 2021", and "2016 to 2021"). As this essay 
+does not take up discussion of immigrant status, I kept only the top-level category, "Total - Immigrant status and period of 
+immigration", which counts each respondent only once.
 
-Once this was complete, I selected the four variables I would like to keep 
-in the cleaned dataset ("Geography", "Gender", "Mode", and "Count") and 
-arranged alphabetically by Geography, then Gender, then Mode for easy reference.
+I then selected the four variables I would like to keep in the cleaned dataset 
+("Geography", "Gender", "Mode", and "Count") and arranged alphabetically by 
+Geography, then Gender, then Mode for easy reference.
 
 ```{r}
 # Filtering out unnecessary columns and ensuring that the "Immigrant 
@@ -171,8 +168,8 @@ commute_clean <- commute_clean |>
 ```
 
 To ensure that the cleaning is accurate thus far, I utilized the following 
-tests to (A) verify that the filtered data frame includes the correct number of 
-rows and (B) confirm that the "Count" column is integer class. 
+tests to confirm (A) that the filtered data frame includes the correct number of 
+rows and (B) the "Count" column's class. 
 
 ```{r}
 # TEST A
@@ -187,7 +184,7 @@ stopifnot(nrow(commute_clean) == 104)
 stopifnot(is.integer(commute_clean$Count))
 ```
 
-The last cleaning step then created "Total" and "Percent" columns, which create
+I then conducted the last cleaning step: creating "Total" and "Percent" columns for
 easily comparable ratios of transit and non-transit use across the different 
 geographic-gender pairings. 
 
@@ -210,8 +207,7 @@ commute_clean
 ```
 
 To test if the "Total" and "Percent" columns were generated as the correct
-class of data ("Total" as integer & "Percent" as double), the following test 
-was performed. 
+class of data, the following test was performed. 
 
 ```{r}
 # TEST C
@@ -222,10 +218,10 @@ stopifnot(is.integer(commute_clean$Total))
 stopifnot(is.double(commute_clean$Percent))
 ```
 
-To finalize the data acquisition, cleaning, and testing stage, two final tests 
-were conducted. These tests were conducted with the goal of verifying (D) that 
-all values are positive, (E) there are no missing values, (F) there are no 
-blank strings, (G) all CSV columns align with the expected n and content. 
+To finalize the data acquisition, cleaning, and testing stage, four final tests 
+were conducted with goals of verifying (D) that all values are positive, (E) 
+there are no missing values, (F) there are no blank strings, (G) all CSV columns 
+align with the expected n and content. 
 
 ```{r}
 # TEST D
@@ -286,14 +282,8 @@ I consider it clean and ready to be utilized for analysis.
 
 # PROVINCE/TERRITORY & TRANSIT USE
 
-To begin, it is helpful to have a baseline understanding of transit use, 
-generally, across Canadian provinces and territories. These transit rates 
-compare transit use in each province to provincial commuter totals and are 
-compared to the national transit use average. From @fig-transit-totals, 
-we can see that, as hypothesized, British Columbia, Quebec, and Ontario have 
-the highest transit rates with 9.3%, 9.0%, and 8.6%, respectively. It is also 
-evident that these three provinces are the only ones whose transit rates are 
-above the national average. 
+To begin analysis, it is helpful to have a baseline understanding of transit use, 
+generally, across Canadian provinces/territories. @fig-transit-totals shows the percentage of commuters in each province or territory who use public transit (Men+ and Women+ combined). Each rate is a province/territory's transit users divided by that province's total commuters, not by the national total.
 
 ```{r}
 #| tbl-pos: "H"
@@ -321,7 +311,7 @@ transit_totals <- transit_data |>
     .groups = "drop"
   )
 
-#Generating bar graph to illustrate transit use totals for each 
+# Generating bar graph to illustrate transit use totals for each 
 # province/territory
 
 ggplot(transit_totals,
@@ -347,39 +337,52 @@ ggplot(transit_totals,
   theme_minimal() +
   theme(plot.title = element_text(hjust = 0.5, face = "bold"))
 ```
+In @fig-transit-totals, we can see that, as hypothesized, British Columbia, Quebec, and Ontario have 
+the highest transit rates with 9.3%, 9.0%, and 8.6%, respectively. It is also 
+evident that these three provinces are the only ones whose transit rates are 
+above the national average.  
 
 # GENDER AND TRANSIT USE BY PROVINCE/TERRITORY
 
-Now that the general transit use rates across Canada are understood, I now 
+Now that the general transit use rates across Canada are understood, I  
 explore the relationship between gender and commuting mode across
-the 13 Canadian provinces and territories. From @tbl-gender-pp-gap and @fig-transit-gender-gap, it is clear that Ontario, BC, and Quebec also have the largest transit use gaps between "Men+"
-and "Women+" categories at 4.6, 4.3, and 3.9 percentage points. 
-
-From these visualizations, it is clear that differences between men's and 
-women's transit use differ by a small percentage, though when considering a 
-sample size of over 1 million respondents, the impact is substantively 
-significant. 
-
-Based on my substantive significance thresholds previously stated, 
-@tbl-gender-pp-gap and @fig-transit-gender-gap demonstrate 
-that there is a substantively significant gendered relationship between gender 
-and transit use in Ontario, British Columbia, Quebec, and Manitoba. 
-
-It is notable as well that there are negative relationships between gender and 
-transit use in the Northwest Territories, Nunavut, and Newfoundland and 
-Labrador, although they do not meet either of the thresholds for substantive 
-significance.
+the 13 Canadian provinces and territories. 
 
 ```{r}
 #| tbl-pos: "H"
-#| label: tbl-gender-pp-gap
-
-# Transit share by province, men vs. women
+#| label: tbl-national-gender-pp-gap
+#| tbl-cap: "National Gap in Share of Transit Use by Women+ and Men+"
 
 transit_data <- commute_clean |> 
   filter(Mode == "Public transit")
 
-# Creating a table that illustrates the exact gap between Men+ and Women+ 
+national_gap <- transit_data |>
+  group_by(Gender) |>
+  summarise(
+    transit_pct = sum(Count) / sum(Total) * 100,
+    .groups = "drop"
+  ) |>
+  pivot_wider(names_from = Gender, values_from = transit_pct) |>
+  mutate(
+    gap_pp = `Women+` - `Men+`,
+    ratio  = `Women+` / `Men+`
+  )
+
+national_gap |>
+  rename(`Gap (pp)` = gap_pp, Ratio = ratio) |>
+  tt() |>
+  format_tt(j = c("Men+", "Women+", "Gap (pp)", "Ratio"),
+            digits = 2, num_fmt = "decimal")
+```
+
+```{r}
+#| tbl-pos: "H"
+#| label: tbl-gender-pp-gap
+#| tbl-cap: "Provincial Gaps in Share of Transit Use by Women+ and Men+"
+
+# Transit share by province, men vs. women
+
+# Creating a data frame the exact gap between Men+ and Women+ 
 # transit use (gap measured in percentage points and calculated as ratio)
 
 gap <- transit_data |>
@@ -426,21 +429,34 @@ ggplot(gap, aes(x = gap_pp, y = fct_reorder(Geography, gap_pp),
   theme_minimal() +
   theme(plot.title = element_text(hjust = 0.5, face = "bold")) 
 ```
+
+@tbl-gender-pp-gap and @fig-transit-gender-gap demonstrate that, as predicted, Ontario, BC, and Quebec  
+have the largest transit use gaps between "Men+" and "Women+" categories at 4.6, 4.3, and 3.9 percentage points. 
+
+Based on my aforementioned substantive significance thresholds, @tbl-national-gender-pp-gap 
+demonstrates a substantively significant national relationship between gender and transit use. 
+@tbl-gender-pp-gap and @fig-transit-gender-gap demonstrates provincial substantive significance in Ontario, 
+British Columbia, Quebec, Manitoba, and Alberta -- findings that extend beyond initial predictions.
+
+It is notable as well that there are negative relationships between gender and 
+transit use in the Northwest Territories, Nunavut, and Newfoundland and 
+Labrador, although they do not meet either of the thresholds for substantive 
+significance (see @fig-transit-gender-gap).
+
 # CONCLUSIONS: 
 
-This computational essay examined the relationship between transit use and 
+This computational essay examines the relationship between transit use and 
 gender across Canada's 13 provinces and territories. From this analysis, I 
-verified that transit use is highest in Canada's largest provinces (British 
+verify that transit use is highest in Canada's largest provinces (British 
 Columbia, Quebec, and Ontario), which corresponds with the assumption that 
 these provinces have the most comprehensive transit networks. 
 
 From this examination, it is also conclusive that there is a relationship 
 between gender and transit use, though the substantive significance varies 
-by province/territory. Ontario, British Columbia, Quebec, and Manitoba's 
-relationship between gender and transit use is substantively significant as 
-each of them have a gender gap of 2+ percentage points and a male/female 
-transit use ratio of 1.25 or greater. The remaining 9 provinces and territories
-do not reach the substantive significance benchmarks, though this does not mean 
+by province/territory. The gender gap in transit use is substantively significant 
+in Ontario, British Columbia, Quebec, Manitoba, and Alberta, as each has a gap of 
+at least 2 percentage points between Women+ and Men+ and a female/male transit use ratio of 1.25 or greater.
+The remaining 9 provinces and territories do not reach the substantive significance benchmarks, though this does not mean 
 that their effects are equal to 0. 
 
 It is important to note that since there are notable exclusions (such as 
