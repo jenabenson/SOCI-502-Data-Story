@@ -45,7 +45,7 @@ For substantive significance to be achieved, the following must be true:
 (1) the gap between Women+ and Men+ transit shares is at least 2 percentage points, and,
 (2) Women+ transit share is at least 1.25 times the Men+ transit share. These two 
 measures are roughly synonymous (2 percentage points is roughly a 1.25-fold difference at the 
-national transit-use rate) and requiring both safeguards against bias due to province/territory 
+national transit-use rate) and requiring both thresholds safeguards against bias due to province/territory 
 size. 
 
 # DATA ACQUISITION, CLEANING, AND TESTING:
@@ -430,12 +430,12 @@ ggplot(gap, aes(x = gap_pp, y = fct_reorder(Geography, gap_pp),
   theme(plot.title = element_text(hjust = 0.5, face = "bold")) 
 ```
 
-@tbl-gender-pp-gap and @fig-transit-gender-gap demonstrate that, as predicted, Ontario, BC, and Quebec  
-have the largest transit use gaps between "Men+" and "Women+" categories at 4.6, 4.3, and 3.9 percentage points. 
+@tbl-gender-pp-gap and @fig-transit-gender-gap demonstrate that Ontario, BC, and Quebec  
+have the largest 3 transit use gaps between "Men+" and "Women+" categories at 4.6, 4.3, and 3.9 percentage points. 
 
 Based on my aforementioned substantive significance thresholds, @tbl-national-gender-pp-gap 
 demonstrates a substantively significant national relationship between gender and transit use. 
-@tbl-gender-pp-gap and @fig-transit-gender-gap demonstrates provincial substantive significance in Ontario, 
+@tbl-gender-pp-gap and @fig-transit-gender-gap demonstrates provincial substantive significance in 5 provinces/territories: Ontario, 
 British Columbia, Quebec, Manitoba, and Alberta -- findings that extend beyond initial predictions.
 
 It is notable as well that there are negative relationships between gender and 
@@ -457,9 +457,10 @@ by province/territory. The gender gap in transit use is substantively significan
 in Ontario, British Columbia, Quebec, Manitoba, and Alberta, as each has a gap of 
 at least 2 percentage points between Women+ and Men+ and a female/male transit use ratio of 1.25 or greater.
 The remaining 9 provinces and territories do not reach the substantive significance benchmarks, though this does not mean 
-that their effects are equal to 0. 
+that their effects are equal to 0 -- their direction and magnitude of gender gaps are still 
+important to consider within and beyond this data story. 
 
-It is important to note that since there are notable exclusions (such as 
+It is necessary to note that since there are notable exclusions (such as 
 unhoused individuals and undocumented immigrants), this computational essay 
 cannot represent the experiences of everyone in Canada. Further analysis could
 move beyond census data to explore transit experiences/use with regards to
