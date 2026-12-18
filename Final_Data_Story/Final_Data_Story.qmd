@@ -31,7 +31,7 @@ Knitr [@R-knitr], and Readr [@R-readr] to clean, prepare, test, and visualize da
 
 ## Research Question:
 
-***Do Canadian men and women choose different commuting modes and if so, does this 
+***Do Canadian men and women use transit differently and if so, does this 
 gender difference vary by province/territory?***
 
 I hypothesize that women across each province will have higher transit rates 
