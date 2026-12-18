@@ -353,8 +353,13 @@ the 13 Canadian provinces and territories.
 #| label: tbl-national-gender-pp-gap
 #| tbl-cap: "National Gap in Share of Transit Use by Women+ and Men+"
 
+# Creating transit_data data frame to only include transit information
+
 transit_data <- commute_clean |> 
   filter(Mode == "Public transit")
+
+# Generating national transit use rates per gender category, the percentage 
+# point difference between them, and the ratio 
 
 national_gap <- transit_data |>
   group_by(Gender) |>
